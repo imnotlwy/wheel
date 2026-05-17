@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" width="100%" height="100%" overflow="visible" style="display: block;" viewBox="0 0 232.322 176.777" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Wheel / Segment 1">
+<mask id="path-1-inside-1_0_9" fill="white">
+<path d="M232.322 0C232.322 32.8305 225.856 65.3395 213.292 95.6709C200.729 126.002 182.314 153.562 159.099 176.777L-4.19654e-06 17.6777C2.32146 15.3562 4.16295 12.6002 5.41931 9.56709C6.67568 6.53395 7.32233 3.28305 7.32233 0H232.322Z"/>
+</mask>
+<path d="M232.322 0C232.322 32.8305 225.856 65.3395 213.292 95.6709C200.729 126.002 182.314 153.562 159.099 176.777L-4.19654e-06 17.6777C2.32146 15.3562 4.16295 12.6002 5.41931 9.56709C6.67568 6.53395 7.32233 3.28305 7.32233 0H232.322Z" fill="var(--fill-0, #13103B)" stroke="var(--stroke-0, #FFD700)" stroke-opacity="0.6" stroke-width="5" mask="url(#path-1-inside-1_0_9)"/>
+</g>
+</svg>

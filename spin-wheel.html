@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spin &amp; Win</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #FFD700;
+      --green: #33D959;
+      --green-bg: #0F4D1A;
+      --red: #FF594D;
+      --red-bg: #590D0D;
+      --blue: #4DA6FF;
+      --blue-bg: #0D2659;
+      --bg: #0D051F;
+      --card: #2E0F5C;
+      --inv: #120A2E;
+      --grey: #BFBFBF;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ── app wrapper – JS sets width/height/transform ── */
+    #app {
+      position: relative;
+      transform-origin: top center;
+    }
+
+    #screen {
+      position: relative;
+      background: linear-gradient(180deg, #120829 0%, #081238 100%);
+      overflow: hidden;
+    }
+
+    /* bg glows */
+    .bg-l {
+      position: absolute;
+      pointer-events: none;
+      border-radius: 50%;
+    }
+
+    /* sparkles */
+    .sp {
+      position: absolute;
+      color: var(--gold);
+      pointer-events: none;
+      font-size: 14px;
+      line-height: 1;
+      animation: spkl 2.4s ease-in-out infinite;
+    }
+
+    @keyframes spkl {
+
+      0%,
+      100% {
+        opacity: .3;
+        transform: scale(.8)
+      }
+
+      50% {
+        opacity: 1;
+        transform: scale(1.3)
+      }
+    }
+
+    /* deco coins */
+    .dc {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: flt 3.2s ease-in-out infinite;
+    }
+
+    @keyframes flt {
+
+      0%,
+      100% {
+        transform: translateY(0)
+      }
+
+      50% {
+        transform: translateY(-7px)
+      }
+    }
+
+    /* ── jackpot row ── */
+    #jrow {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .jpp {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .jlbl {
+      font-weight: 800;
+      letter-spacing: .5px;
+      white-space: nowrap;
+    }
+
+    .jlbl.M {
+      color: var(--green);
+      text-shadow: 0 0 8px rgba(51, 217, 89, .7);
+    }
+
+    .jlbl.G {
+      color: var(--red);
+      text-shadow: 0 0 8px rgba(255, 89, 77, .7);
+    }
+
+    .jlbl.N {
+      color: var(--blue);
+      text-shadow: 0 0 8px rgba(77, 166, 255, .7);
+    }
+
+    .jpill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50px;
+      border: 2px solid;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .jpill.M {
+      background: var(--green-bg);
+      border-color: rgba(51, 217, 89, .7);
+      box-shadow: 0 4px 12px rgba(51, 217, 89, .5);
+    }
+
+    .jpill.G {
+      background: var(--red-bg);
+      border-color: rgba(255, 89, 77, .7);
+      box-shadow: 0 4px 12px rgba(255, 89, 77, .5);
+    }
+
+    .jpill.N {
+      background: var(--blue-bg);
+      border-color: rgba(77, 166, 255, .7);
+      box-shadow: 0 4px 12px rgba(77, 166, 255, .5);
+    }
+
+    /* ── wheel wrapper ── */
+    #wheel-wrap {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    /* prize arrow indicator – static, outside spin group */
+    #wheel-arrow {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      pointer-events: none;
+      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .75));
+    }
+
+    #wheel-arrow svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* outer glow images – static, don't spin */
+    #glow2,
+    #glow1 {
+      position: absolute;
+      pointer-events: none;
+    }
+
+    /* spinning group */
+    #spin-g {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      transition: none;
+    }
+
+    #spin-g.go {
+      transition: transform 4s cubic-bezier(.17, .67, .12, .99);
+    }
+
+    /* ── segments: each seg is full wheel size, inner div clips to octant, image fills inner ── */
+    .seg {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .seg div {
+      position: absolute;
+    }
+
+    .seg div img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      max-width: none;
+    }
+
+    /* gold border ring on top of segments */
+    #border-ring {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    #border-ring img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* gems */
+    .gem {
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .gem img {
+      position: absolute;
+      top: -62%;
+      left: -62%;
+      width: 224%;
+      height: 224%;
+      display: block;
+    }
+
+    /* multiplier badges */
+    .mult {
+      position: absolute;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 40% 35%, #ffe566 0%, #d4960a 60%, #9a6200 100%);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .55), inset 0 1px 2px rgba(255, 255, 220, .45);
+    }
+
+    .mult span {
+      font-weight: 800;
+      color: var(--inv);
+      line-height: 1;
+      text-align: center;
+    }
+
+    /* hub layers – all centered on wheel, static */
+    .hub-img {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    #hub-btn-wrap {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+
+    #hub-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    #hub-text span {
+      display: block;
+      font-weight: 800;
+      color: var(--inv);
+      line-height: 1.2;
+    }
+
+    /* ── stats row ── */
+    #stats {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .sbadge {
+      display: flex;
+      align-items: center;
+      background: var(--bg);
+      border: 1.5px solid rgba(255, 215, 0, .5);
+      border-radius: 50px;
+    }
+
+    .sbadge .lbl {
+      color: var(--grey);
+    }
+
+    .sbadge .val {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    /* ── spin button ── */
+    #spin-btn {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 50px;
+      border: none;
+      background: linear-gradient(90deg, #fff773 0%, #ffbf00 50%, #cc8c00 100%);
+      color: var(--inv);
+      font-family: 'Inter', sans-serif;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 0 50px rgba(255, 128, 0, .3), 0 6px 28px rgba(255, 215, 0, .7);
+      transition: transform .1s, box-shadow .1s;
+    }
+
+    #spin-btn:hover:not(:disabled) {
+      transform: translateX(-50%) scale(1.03);
+      box-shadow: 0 0 60px rgba(255, 128, 0, .45), 0 8px 32px rgba(255, 215, 0, .9);
+    }
+
+    #spin-btn:active:not(:disabled) {
+      transform: translateX(-50%) scale(.97);
+    }
+
+    #spin-btn:disabled {
+      opacity: .65;
+      cursor: not-allowed;
+    }
+
+    /* ── prize overlay ── */
+    #prize {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .35s;
+    }
+
+    #prize.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .sc {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    #modal {
+      position: relative;
+      background: linear-gradient(180deg, #38126b 0%, #1f0a42 60%, #0f082e 100%);
+      border: 2.5px solid #fff78c;
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, .65), 0 0 70px rgba(255, 215, 0, .35);
+      transform: scale(.82);
+      transition: transform .4s cubic-bezier(.34, 1.56, .64, 1);
+      overflow: hidden;
+    }
+
+    #prize.open #modal {
+      transform: scale(1);
+    }
+
+    #mburst {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(160, 80, 255, .42) 0%, transparent 68%);
+    }
+
+    .mstars {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+      color: var(--gold);
+      text-shadow: 0 0 10px rgba(255, 215, 0, .8);
+      font-weight: 700;
+    }
+
+    .mcong {
+      font-weight: 800;
+      background: linear-gradient(90deg, #ffffb2, #c8a000);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-align: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .mbadge {
+      border-radius: 50px;
+      font-weight: 700;
+      white-space: nowrap;
+      position: relative;
+      z-index: 2;
+    }
+
+    #mamt {
+      font-weight: 800;
+      background: linear-gradient(180deg, #ffffb2 0%, #ffd700 40%, #c8a000 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-align: center;
+      line-height: 1.05;
+      filter: drop-shadow(0 0 24px rgba(255, 215, 0, .75)) drop-shadow(0 0 48px rgba(255, 128, 0, .3));
+      position: relative;
+      z-index: 2;
+    }
+
+    .mdiv {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 215, 0, .45), transparent);
+      position: relative;
+      z-index: 2;
+    }
+
+    .mcta {
+      display: flex;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    #bclaim {
+      border-radius: 50px;
+      border: none;
+      background: linear-gradient(90deg, #fff266, #c88c00);
+      color: var(--inv);
+      font-family: 'Inter', sans-serif;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(255, 215, 0, .55);
+      transition: transform .1s;
+    }
+
+    #bclaim:hover {
+      transform: scale(1.03);
+    }
+
+    #bagain {
+      border-radius: 50px;
+      border: 1.5px solid var(--gold);
+      background: var(--card);
+      color: var(--gold);
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(255, 215, 0, .25);
+      transition: transform .1s;
+    }
+
+    #bagain:hover {
+      transform: scale(1.03);
+    }
+
+    #bclose {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, .25);
+      background: #fff;
+      color: #333;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      transition: transform .1s;
+      font-size: 13px;
+    }
+
+    #bclose:hover {
+      transform: scale(1.12);
+      background: #eee;
+    }
+
+    #modal::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 22px;
+      pointer-events: none;
+      box-shadow: inset 0 2px 20px rgba(255, 229, 77, .08);
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <div id="screen">
+      <!-- Background glows -->
+      <div class="bg-l" id="bg1"></div>
+      <div class="bg-l" id="bg2"></div>
+
+      <!-- Decoration coins -->
+      <div class="dc" id="c0"></div>
+      <div class="dc" id="c1"></div>
+      <div class="dc" id="c2"></div>
+      <div class="dc" id="c3" style="animation-delay:.7s"></div>
+      <div class="dc" id="c4" style="animation-delay:1.4s"></div>
+      <div class="dc" id="c5" style="animation-delay:2.1s"></div>
+
+      <!-- Sparkles -->
+      <span class="sp" id="s0">✦</span><span class="sp" id="s1" style="animation-delay:.6s">✦</span>
+      <span class="sp" id="s2" style="animation-delay:1.2s">✦</span><span class="sp" id="s3"
+        style="animation-delay:1.8s">✦</span>
+      <span class="sp" id="s4" style="animation-delay:.3s">✦</span><span class="sp" id="s5"
+        style="animation-delay:.9s">✦</span>
+      <span class="sp" id="s6" style="animation-delay:1.5s">✦</span><span class="sp" id="s7"
+        style="animation-delay:2.1s">✦</span>
+
+      <!-- Jackpot row -->
+      <div id="jrow">
+        <div class="jpp" id="jmaj">
+          <span class="jlbl M">MAJOR</span>
+          <div class="jpill M"><span>1,914.04</span></div>
+        </div>
+        <div class="jpp" id="jgrd">
+          <span class="jlbl G">GRAND</span>
+          <div class="jpill G"><span>19,173.00</span></div>
+        </div>
+        <div class="jpp" id="jmin">
+          <span class="jlbl N">MINOR</span>
+          <div class="jpill N"><span>275.33</span></div>
+        </div>
+      </div>
+
+      <!-- ═══ WHEEL ASSEMBLY ═══ -->
+      <div id="wheel-wrap">
+
+        <!-- Outer glow rings (static) -->
+        <img id="glow2" src="spin-wheel-assets/glow-ring2.svg" alt="">
+        <img id="glow1" src="spin-wheel-assets/glow-ring1.svg" alt="">
+
+        <!-- Spinning group -->
+        <div id="spin-g">
+
+          <!--
+        Segments: 8 octants. Each .seg div is inset:0 (full wheel size).
+        The inner div clips to the exact octant bounding box (same % as Figma).
+        Image fills the inner div 100%.
+
+        Clockwise from NNW: x8(seg6), x2(seg7), x3(seg8), x1(seg1), x2(seg2), x3(seg3), x4(seg4), x6(seg5)
+      -->
+
+          <!-- NNW (x8) – Figma Segment 6: top:0 left:14.64% right:50% bottom:53.54% -->
+          <div class="seg">
+            <div style="position:absolute;top:0;left:14.64%;right:50%;bottom:53.54%;">
+              <img src="spin-wheel-assets/seg-nnw.svg" alt="">
+            </div>
+          </div>
+
+          <!-- NNE (x2) – Figma Segment 7: top:0 left:50% right:14.64% bottom:53.54% -->
+          <div class="seg">
+            <div style="position:absolute;top:0;left:50%;right:14.64%;bottom:53.54%;">
+              <img src="spin-wheel-assets/seg-nne.svg" alt="">
+            </div>
+          </div>
+
+          <!-- ENE (x3) – Figma Segment 8: top:14.64% left:53.54% right:0 bottom:50% -->
+          <div class="seg">
+            <div style="position:absolute;top:14.64%;left:53.54%;right:0;bottom:50%;">
+              <img src="spin-wheel-assets/seg-ene.svg" alt="">
+            </div>
+          </div>
+
+          <!-- ESE (x1) – Figma Segment 1: top:50% left:53.54% right:0 bottom:14.64% -->
+          <div class="seg">
+            <div style="position:absolute;top:50%;left:53.54%;right:0;bottom:14.64%;">
+              <img src="spin-wheel-assets/seg-ese.svg" alt="">
+            </div>
+          </div>
+
+          <!-- SSE (x2) – Figma Segment 2: top:53.54% left:50% right:14.64% bottom:0 -->
+          <div class="seg">
+            <div style="position:absolute;top:53.54%;left:50%;right:14.64%;bottom:0;">
+              <img src="spin-wheel-assets/seg-sse.svg" alt="">
+            </div>
+          </div>
+
+          <!-- SSW (x3) – Figma Segment 3: top:53.54% left:14.64% right:50% bottom:0 -->
+          <div class="seg">
+            <div style="position:absolute;top:53.54%;left:14.64%;right:50%;bottom:0;">
+              <img src="spin-wheel-assets/seg-ssw.svg" alt="">
+            </div>
+          </div>
+
+          <!-- WSW (x4) – Figma Segment 4: top:50% left:0 right:53.54% bottom:14.64% -->
+          <div class="seg">
+            <div style="position:absolute;top:50%;left:0;right:53.54%;bottom:14.64%;">
+              <img src="spin-wheel-assets/seg-wsw.svg" alt="">
+            </div>
+          </div>
+
+          <!-- WNW (x6) – Figma Segment 5: top:14.64% left:0 right:53.54% bottom:50% -->
+          <div class="seg">
+            <div style="position:absolute;top:14.64%;left:0;right:53.54%;bottom:50%;">
+              <img src="spin-wheel-assets/seg-wnw.svg" alt="">
+            </div>
+          </div>
+
+          <!-- Gold border ring (on top of all segments) -->
+          <div id="border-ring">
+            <img src="spin-wheel-assets/border-ring.svg" alt="">
+          </div>
+
+          <!--
+        Gem dots – 8 positions on the border ring.
+        Positions as % of wheel (center of gem):
+        0=right(95.9%,48.7%) 1=BR(82.1%,82.1%) 2=bottom(48.7%,95.9%) 3=BL(15.3%,82.1%)
+        4=left(1.5%,48.7%)  5=TL(15.3%,15.3%) 6=top(48.7%,1.5%)    7=TR(82.1%,15.3%)
+        Gem size = 2.6% of wheel. Image uses -62% inset (from Figma) = render at 224% of div size.
+      -->
+          <!-- Gems at exact radius 236px from center of 500px wheel = 47.2% offset -->
+          <!-- Cardinal positions: 50%±47.2%; Diagonal: 50%±33.375% each axis -->
+          <div class="gem" style="left:97.2%;top:50%;"><img src="spin-wheel-assets/gem.svg" alt=""></div>
+          <div class="gem" style="left:83.4%;top:83.4%;"><img src="spin-wheel-assets/gem.svg" alt=""></div>
+          <div class="gem" style="left:50%;top:97.2%;"><img src="spin-wheel-assets/gem.svg" alt=""></div>
+          <div class="gem" style="left:16.6%;top:83.4%;"><img src="spin-wheel-assets/gem.svg" alt=""></div>
+          <div class="gem" style="left:2.8%;top:50%;"><img src="spin-wheel-assets/gem.svg" alt=""></div>
+          <div class="gem" style="left:16.6%;top:16.6%;"><img src="spin-wheel-assets/gem.svg" alt=""></div>
+          <div class="gem" style="left:50%;top:2.8%;"><img src="spin-wheel-assets/gem.svg" alt=""></div>
+          <div class="gem" style="left:83.4%;top:16.6%;"><img src="spin-wheel-assets/gem.svg" alt=""></div>
+
+          <!--
+        Multiplier badges – 8 octant centers.
+        Positions as % of wheel (top-left of badge):
+        Order CW from NNW: x8(36.45%,22.38%) x2(56.35%,22.38%) x3(70.42%,36.45%)
+        x1(70.42%,56.35%) x2(56.35%,70.42%) x3(36.45%,70.42%) x4(22.38%,56.35%) x6(22.38%,36.45%)
+        Badge size = 7.2% of wheel.
+      -->
+          <!-- Multipliers at exact radius 130px from center of 500px wheel -->
+          <!-- sin(22.5°)=0.3827 cos(22.5°)=0.9239: shallow=130*0.3827/500*100=9.95%, steep=130*0.9239/500*100=24.02% -->
+          <div class="mult" style="left:40.05%;top:25.98%;"><span>x8</span></div>
+          <div class="mult" style="left:59.95%;top:25.98%;"><span>x2</span></div>
+          <div class="mult" style="left:74.02%;top:40.05%;"><span>x3</span></div>
+          <div class="mult" style="left:74.02%;top:59.95%;"><span>x1</span></div>
+          <div class="mult" style="left:59.95%;top:74.02%;"><span>x2</span></div>
+          <div class="mult" style="left:40.05%;top:74.02%;"><span>x3</span></div>
+          <div class="mult" style="left:25.98%;top:59.95%;"><span>x4</span></div>
+          <div class="mult" style="left:25.98%;top:40.05%;"><span>x6</span></div>
+
+        </div><!-- /spin-g -->
+
+        <!-- Hub images (static – don't spin) -->
+        <!-- Pulse Ring 2: 34% of wheel, centered -->
+        <img class="hub-img" id="hp2" src="spin-wheel-assets/hub-pulse2.svg" alt="">
+        <!-- Pulse Ring 1: 30.4% of wheel, centered -->
+        <img class="hub-img" id="hp1" src="spin-wheel-assets/hub-pulse1.svg" alt="">
+        <!-- Hub Button visual: 49.6% of wheel (136px + inset -41.18% → 248px at 500px wheel), centered -->
+        <img class="hub-img" id="hbv" src="spin-wheel-assets/hub-btn.svg" alt="">
+        <!-- Hub Inner Ring: 21.6% of wheel, centered -->
+        <img class="hub-img" id="hir" src="spin-wheel-assets/hub-inner.svg" alt="">
+
+        <!-- Clickable hub area -->
+        <div id="hub-btn-wrap">
+          <div id="hub-text">
+            <span id="hub-s">SPIN</span>
+            <span id="hub-n">NOW</span>
+          </div>
+        </div>
+
+        <!-- Prize arrow indicator – tip sits at 12 o'clock, sized by sizeWheel() -->
+        <div id="wheel-arrow">
+          <svg viewBox="0 0 36 48" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="arrowGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FFE533" />
+                <stop offset="50%" stop-color="#F4B210" />
+                <stop offset="100%" stop-color="#B47303" />
+              </linearGradient>
+            </defs>
+            <!-- Tip at bottom-center (18,48), base across top (0,0)→(36,0) → points DOWN -->
+            <polygon points="18,48 0,0 36,0" fill="url(#arrowGrad)" stroke="rgba(255,255,255,0.55)" stroke-width="2"
+              stroke-linejoin="round" />
+          </svg>
+        </div>
+
+      </div><!-- /wheel-wrap -->
+
+      <!-- Stats row -->
+      <div id="stats">
+        <div class="sbadge" id="sb1">
+          <span class="lbl">Balance:</span>&nbsp;<span class="val">$1,250</span>
+        </div>
+        <div class="sbadge" id="sb2">
+          <span class="lbl" id="spins-lbl">Spins Remaining:</span>&nbsp;<span class="val" id="spins-val">3</span>
+        </div>
+      </div>
+
+      <!-- Spin Now button -->
+      <button id="spin-btn">✦&nbsp;&nbsp;SPIN NOW&nbsp;&nbsp;✦</button>
+
+    </div><!-- /screen -->
+  </div><!-- /app -->
+
+  <!-- ═══ PRIZE POPUP ═══ -->
+  <div id="prize">
+    <!-- Shower coins (decorative) -->
+    <div class="sc" id="sc0"></div>
+    <div class="sc" id="sc1"></div>
+    <div class="sc" id="sc2"></div>
+    <div class="sc" id="sc3"></div>
+    <div class="sc" id="sc4"></div>
+    <div class="sc" id="sc5"></div>
+    <div class="sc" id="sc6"></div>
+    <div class="sc" id="sc7"></div>
+
+    <div id="modal">
+      <button id="bclose">✕</button>
+      <div id="mburst"></div>
+      <div class="mstars">★ ✦ ★ ✦ ★ ✦ ★</div>
+      <div class="mcong" id="mcong">🎉&nbsp;&nbsp;CONGRATULATIONS!&nbsp;&nbsp;🎉</div>
+      <div class="mbadge" id="mbadge">🏆&nbsp;&nbsp;GRAND JACKPOT WINNER</div>
+      <div id="mamt">$500</div>
+      <div class="mdiv" id="mdiv"></div>
+      <div class="mcta">
+        <button id="bclaim">🏆&nbsp;&nbsp;Claim Your Prize</button>
+        <button id="bagain">↺&nbsp;&nbsp;Spin Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    /* ════════════════════════════════════
+       CONSTANTS
+    ════════════════════════════════════ */
+    const DW = 1440, DH = 900;   // design viewport desktop
+    const MWd = 390, MHd = 844;   // design viewport mobile
+
+    // Segment order CW from NNW (index 0 = NNW = x8):
+    // 0=NNW(x8), 1=NNE(x2), 2=ENE(x3), 3=ESE(x1), 4=SSE(x2), 5=SSW(x3), 6=WSW(x4), 7=WNW(x6)
+    const LABELS = ['x8', 'x2', 'x3', 'x1', 'x2', 'x3', 'x4', 'x6'];
+    const MULTS = [8, 2, 3, 1, 2, 3, 4, 6];
+    const BASE = 50; // base prize $
+
+    let spinsLeft = 3;
+    let totalRot = 0; // cumulative rotation degrees
+    let spinning = false;
+    let mobile = false;
+
+    /* ════════════════════════════════════
+       LAYOUT
+    ════════════════════════════════════ */
+    function isMob() { return window.innerWidth < 900 || window.innerHeight < 700; }
+
+    function doLayout() {
+      mobile = isMob();
+      const dw = mobile ? MWd : DW;
+      const dh = mobile ? MHd : DH;
+      const s = Math.min(window.innerWidth / dw, window.innerHeight / dh);
+
+      const app = q('#app'), scr = q('#screen');
+      css(app, { width: dw + 'px', height: dh + 'px', transform: `scale(${s})` });
+      css(scr, { width: dw + 'px', height: dh + 'px' });
+
+      if (mobile) layoutMob(dw, dh); else layoutDesk(dw, dh);
+      sizeWheel(mobile);
+      layoutPrizeModal();
+    }
+
+    function layoutDesk(dw, dh) {
+      const ws = 500; // wheel size px
+      const wcy = 415; // wheel center Y in design
+      const wy = wcy - ws / 2;
+
+      setBg(dw, dh);
+      css(q('#c4'), { display: '' }); css(q('#c5'), { display: '' });
+      setDecoCoins([
+        { i: 'c0', l: 60, t: 180, s: 22 }, { i: 'c1', l: dw - 80, t: 200, s: 18 },
+        { i: 'c2', l: 80, t: 580, s: 16 }, { i: 'c3', l: dw - 90, t: 560, s: 20 },
+        { i: 'c4', l: 140, t: 360, s: 14 }, { i: 'c5', l: dw - 160, t: 380, s: 14 }
+      ]);
+      setSparkles([
+        { i: 's0', l: 110, t: 140 }, { i: 's1', l: dw - 140, t: 130 }, { i: 's2', l: 55, t: 440 }, { i: 's3', l: dw - 50, t: 450 },
+        { i: 's4', l: 170, t: 680 }, { i: 's5', l: dw - 190, t: 660 }, { i: 's6', l: 90, t: 820 }, { i: 's7', l: dw - 90, t: 810 }
+      ]);
+      setJackpot('jrow', '30px', '24px', { maj: '15px 18px 18px', grd: '18px 24px 24px', min: '15px 18px 18px' });
+      setWheelWrap(ws, wy);
+      setStats('stats', wcy + 275, '20px', '13px', '7px 14px', '13px', '15px');
+      setSpinBtn(wcy + 328, '24px', '18px 52px');
+      q('#spins-lbl').textContent = 'Spins Remaining:';
+      // Reset mobile-only button overrides
+      const db = q('#spin-btn');
+      db.style.width = ''; db.style.height = ''; db.style.lineHeight = '';
+      db.style.display = ''; db.style.alignItems = ''; db.style.justifyContent = '';
+    }
+
+    function layoutMob(dw, dh) {
+      const ws = 300;
+      const wcy = 341;
+      const wy = wcy - ws / 2; // = 191, matches Figma wheel y=191
+
+      setBg(dw, dh);
+
+      // Figma mobile has exactly 4 coins — hide the extra 2 side coins
+      css(q('#c4'), { display: 'none' });
+      css(q('#c5'), { display: 'none' });
+      setDecoCoins([
+        { i: 'c0', l: 12, t: 200, s: 16 }, // Figma: x=12,  y=200, w=16
+        { i: 'c1', l: 355, t: 220, s: 14 }, // Figma: x=355, y=220, w=14
+        { i: 'c2', l: 20, t: 550, s: 12 }, // Figma: x=20,  y=550, w=12
+        { i: 'c3', l: 360, t: 530, s: 12 }, // Figma: x=360, y=530, w=12
+      ]);
+
+      // Sparkles — 4 visible on mobile (hide bottom ones)
+      setSparkles([
+        { i: 's0', l: 28, t: 160 }, { i: 's1', l: dw - 38, t: 170 },
+        { i: 's2', l: 10, t: 450 }, { i: 's3', l: dw - 20, t: 440 },
+        { i: 's4', l: 22, t: 640 }, { i: 's5', l: dw - 32, t: 630 },
+        { i: 's6', l: 14, t: 750 }, { i: 's7', l: dw - 22, t: 740 }
+      ]);
+
+      // Jackpot row — Figma: y=66, gap≈8px, label=15px, pill value=15px
+      setJackpot('jrow', '66px', '8px', { maj: '15px 8px 15px', grd: '15px 8px 15px', min: '15px 8px 15px' });
+
+      setWheelWrap(ws, wy);
+
+      // Stats row — Figma: y=541 exactly, badge h=37px (10px v-pad + 17px text)
+      setStats('stats', wcy + 200, '14px', '12px', '10px 14px', '12px', '15px');
+
+      // Spin button — Figma: x=20, y=591, w=350, h=54, font=18px ExtraBold
+      setSpinBtn(wcy + 250, '18px', '0');
+      q('#spins-lbl').textContent = 'Spins:';
+      q('#spin-btn').style.width = (dw - 40) + 'px'; // 350px
+      q('#spin-btn').style.height = '54px';
+      q('#spin-btn').style.lineHeight = '54px';
+      q('#spin-btn').style.display = 'flex';
+      q('#spin-btn').style.alignItems = 'center';
+      q('#spin-btn').style.justifyContent = 'center';
+    }
+
+    function setBg(dw, dh) {
+      css(q('#bg1'), {
+        left: dw * .18 + 'px', top: dh * .01 + 'px', width: dw * .62 + 'px', height: dh * .95 + 'px',
+        background: 'radial-gradient(circle,rgba(80,20,160,.55) 0%,transparent 70%)'
+      });
+      css(q('#bg2'), {
+        left: dw * .28 + 'px', top: dh * .27 + 'px', width: dw * .42 + 'px', height: dh * .44 + 'px',
+        background: 'radial-gradient(ellipse,rgba(200,100,0,.22) 0%,transparent 65%)'
+      });
+    }
+
+    function setDecoCoins(arr) {
+      arr.forEach(({ i, l, t, s }) => css(q('#' + i), {
+        left: l + 'px', top: t + 'px', width: s + 'px', height: s + 'px',
+        background: 'radial-gradient(circle at 35% 35%,#ffe566,#b87800)',
+        boxShadow: '0 2px 6px rgba(0,0,0,.5)'
+      }));
+    }
+
+    function setSparkles(arr) {
+      arr.forEach(({ i, l, t }) => css(q('#' + i), { left: l + 'px', top: t + 'px' }));
+    }
+
+    function setJackpot(id, top, gap, sizes) {
+      const row = q('#' + id);
+      css(row, { top, gap });
+      const [majFl, majFp, majFv] = sizes.maj.split(' ');
+      const [grdFl, grdFp, grdFv] = sizes.grd.split(' ');
+      const [minFl, minFp, minFv] = sizes.min.split(' ');
+      q('#jmaj .jlbl').style.fontSize = majFl;
+      q('#jgrd .jlbl').style.fontSize = grdFl;
+      q('#jmin .jlbl').style.fontSize = minFl;
+      css(q('#jmaj .jpill'), { fontSize: majFv, padding: mobile ? '6px 12px' : '8px 18px' });
+      css(q('#jgrd .jpill'), { fontSize: grdFv, padding: mobile ? '6px 12px' : '8px 24px' });
+      css(q('#jmin .jpill'), { fontSize: minFv, padding: mobile ? '6px 12px' : '8px 18px' });
+    }
+
+    function setWheelWrap(ws, wy) {
+      const ww = q('#wheel-wrap');
+      css(ww, { width: ws + 'px', height: ws + 'px', top: wy + 'px' });
+    }
+
+    function setStats(id, top, gap, lfs, pad, lfs2, vfs) {
+      const el = q('#' + id);
+      css(el, { top: top + 'px', gap });
+      qall('.sbadge').forEach(b => css(b, { padding: pad, gap: '6px' }));
+      qall('.sbadge .lbl').forEach(e => e.style.fontSize = lfs2);
+      qall('.sbadge .val').forEach(e => e.style.fontSize = vfs);
+    }
+
+    function setSpinBtn(top, fs, padding) {
+      const b = q('#spin-btn');
+      css(b, { top: top + 'px', fontSize: fs, padding });
+    }
+
+    /* ════════════════════════════════════
+       WHEEL SIZING (runs after layout)
+    ════════════════════════════════════ */
+    function sizeWheel(mob) {
+      const ws = mob ? 300 : 500;
+
+      // Outer glow rings (static, centered, slightly larger than wheel)
+      // Ring2: 560/500 = 112% of wheel → -6% offset; Ring1: 516/500 = 103.2% → -1.6%
+      css(q('#glow2'), {
+        width: (ws * 1.12) + 'px', height: (ws * 1.12) + 'px',
+        left: (-ws * 0.06) + 'px', top: (-ws * 0.06) + 'px'
+      });
+      css(q('#glow1'), {
+        width: (ws * 1.032) + 'px', height: (ws * 1.032) + 'px',
+        left: (-ws * 0.016) + 'px', top: (-ws * 0.016) + 'px'
+      });
+
+      // Gem size = 2.6% of wheel
+      const gs = ws * 0.026;
+      qall('.gem').forEach(g => {
+        // left/top are percentages set in HTML; translate so center aligns with percentage
+        g.style.width = gs + 'px';
+        g.style.height = gs + 'px';
+        g.style.marginLeft = (-gs / 2) + 'px';
+        g.style.marginTop = (-gs / 2) + 'px';
+      });
+
+      // Multiplier badge size = 7.2% of wheel
+      const ms = ws * 0.072;
+      qall('.mult').forEach(m => {
+        m.style.width = ms + 'px';
+        m.style.height = ms + 'px';
+        m.style.marginLeft = (-ms / 2) + 'px';
+        m.style.marginTop = (-ms / 2) + 'px';
+        m.querySelector('span').style.fontSize = (ms * 0.38) + 'px';
+      });
+
+      // Hub images – sizes as % of wheel
+      // hp2: 34%, hp1: 30.4%, hbv: 49.6% (hub btn visual with inset), hir: 21.6%
+      [{ id: '#hp2', pct: .34 }, { id: '#hp1', pct: .304 }, { id: '#hbv', pct: .496 }, { id: '#hir', pct: .216 }].forEach(({ id, pct }) => {
+        const sz = ws * pct;
+        css(q(id), { width: sz + 'px', height: sz + 'px' });
+      });
+
+      // Hub clickable area = hub inner visual (~27.2% = 136px at 500)
+      const hubSz = ws * 0.272;
+      css(q('#hub-btn-wrap'), { width: hubSz + 'px', height: hubSz + 'px' });
+
+      // Hub text
+      const tfs = ws * 0.052;
+      q('#hub-s').style.fontSize = tfs + 'px';
+      q('#hub-n').style.fontSize = tfs + 'px';
+
+      // Arrow indicator – 7.2% wide × 9.6% tall, tip at 12 o'clock (top of wheel)
+      const aw = ws * 0.072; // 36px at 500px wheel
+      const ah = ws * 0.096; // 48px at 500px wheel
+      css(q('#wheel-arrow'), { width: aw + 'px', height: ah + 'px', top: (-ah) + 'px' });
+    }
+
+    /* ════════════════════════════════════
+       SPIN LOGIC
+    ════════════════════════════════════ */
+    function doSpin() {
+      if (spinning || spinsLeft <= 0) return;
+      spinning = true;
+      spinsLeft--;
+      q('#spins-val').textContent = spinsLeft;
+      q('#spin-btn').disabled = true;
+
+      // Weighted pick (x1 most common, x8 rare)
+      const weights = [3, 18, 14, 24, 18, 14, 10, 6]; // x8,x2,x3,x1,x2,x3,x4,x6
+      const total = weights.reduce((a, b) => a + b, 0);
+      let r = Math.random() * total, seg = 0;
+      for (let i = 0; i < weights.length; i++) { r -= weights[i]; if (r <= 0) { seg = i; break; } }
+
+      // Segment i center starts at angle: i*45 - 22.5 degrees (CW from 12 o'clock)
+      // To land it at pointer (12 o'clock), wheel must rotate:
+      // rot ≡ 22.5 - i*45  (mod 360)
+      const targetDelta = ((22.5 - seg * 45) % 360 + 360) % 360;
+      const extra = 5 + Math.floor(Math.random() * 3);
+      const finalRot = totalRot + extra * 360 + targetDelta;
+      totalRot = finalRot;
+
+      const sg = q('#spin-g');
+      sg.classList.add('go');
+      sg.style.transform = `rotate(${finalRot}deg)`;
+
+      setTimeout(() => {
+        sg.classList.remove('go');
+        spinning = false;
+        showPrize(seg);
+        if (spinsLeft > 0) setTimeout(() => { q('#spin-btn').disabled = false; }, 3500);
+      }, 4300);
+    }
+
+    /* ════════════════════════════════════
+       PRIZE POPUP
+    ════════════════════════════════════ */
+    function showPrize(seg) {
+      const mult = MULTS[seg];
+      const label = LABELS[seg];
+      const prize = BASE * mult;
+
+      q('#mamt').textContent = '$' + prize.toLocaleString();
+
+      const badge = q('#mbadge');
+      if (mult >= 6) {
+        css(badge, { background: 'var(--red-bg)', borderColor: 'rgba(255,89,77,.7)', color: 'var(--red)' });
+        badge.textContent = '🏆  GRAND JACKPOT WINNER';
+      } else if (mult >= 3) {
+        css(badge, { background: 'var(--blue-bg)', borderColor: 'rgba(77,166,255,.7)', color: 'var(--blue)' });
+        badge.textContent = '🥇  MAJOR WIN — ' + label.toUpperCase();
+      } else {
+        css(badge, { background: 'var(--green-bg)', borderColor: 'rgba(51,217,89,.7)', color: 'var(--green)' });
+        badge.textContent = '✓  WINNER — ' + label.toUpperCase();
+      }
+
+      layoutPrizeModal();
+      q('#prize').classList.add('open');
+      setTimeout(() => { q('#modal').style.transform = 'scale(1)'; }, 10);
+    }
+
+    function closePrize() {
+      q('#modal').style.transform = 'scale(.82)';
+      setTimeout(() => {
+        q('#prize').classList.remove('open');
+        q('#modal').style.transform = '';
+      }, 350);
+    }
+
+    /* ════════════════════════════════════
+       PRIZE MODAL SIZING
+    ════════════════════════════════════ */
+    function layoutPrizeModal() {
+      const mob = isMob();
+      const mw = mob ? Math.min(338, window.innerWidth - 32) : 620;
+      const ph = mob ? 28 : 40, pv = mob ? 36 : 52;
+      const afs = mob ? 72 : 96, cfs = mob ? 18 : 24;
+      const bh = mob ? 50 : 56, bfs = mob ? 16 : 18;
+      const dw = mob ? 260 : 390;
+
+      css(q('#modal'), { width: mw + 'px', padding: `${pv}px ${ph}px ${ph + 4}px`, gap: '14px' });
+      q('#mamt').style.fontSize = afs + 'px';
+      q('#mcong').style.fontSize = cfs + 'px';
+      q('#mdiv').style.width = dw + 'px';
+
+      const mbadge = q('#mbadge');
+      css(mbadge, {
+        padding: mob ? '6px 14px' : '6px 20px', fontSize: mob ? '12px' : '13px',
+        border: '1.5px solid', borderRadius: '50px', fontWeight: '700'
+      });
+
+      const cta = q('.mcta');
+      if (mob) {
+        css(cta, { flexDirection: 'column', gap: '10px', width: '100%', alignItems: 'center' });
+        css(q('#bclaim'), {
+          height: bh + 'px', width: '100%', maxWidth: '300px', padding: '0', borderRadius: '50px',
+          border: 'none', background: 'linear-gradient(90deg,#fff266,#c88c00)', color: 'var(--inv)',
+          fontFamily: 'Inter,sans-serif', fontWeight: '800', fontSize: bfs + 'px',
+          boxShadow: '0 6px 20px rgba(255,215,0,.55)', cursor: 'pointer'
+        });
+        css(q('#bagain'), {
+          height: (bh - 6) + 'px', width: '100%', maxWidth: '300px', padding: '0', borderRadius: '50px',
+          border: '1.5px solid var(--gold)', background: 'var(--card)', color: 'var(--gold)',
+          fontFamily: 'Inter,sans-serif', fontWeight: '700', fontSize: (bfs - 2) + 'px',
+          boxShadow: '0 4px 14px rgba(255,215,0,.25)', cursor: 'pointer'
+        });
+      } else {
+        css(cta, { flexDirection: 'row', gap: '16px', alignItems: 'center' });
+        css(q('#bclaim'), {
+          height: bh + 'px', padding: '0 36px', borderRadius: '50px', border: 'none',
+          background: 'linear-gradient(90deg,#fff266,#c88c00)', color: 'var(--inv)',
+          fontFamily: 'Inter,sans-serif', fontWeight: '800', fontSize: bfs + 'px',
+          boxShadow: '0 6px 20px rgba(255,215,0,.55)', cursor: 'pointer', whiteSpace: 'nowrap'
+        });
+        css(q('#bagain'), {
+          height: (bh - 6) + 'px', padding: '0 32px', borderRadius: '50px',
+          border: '1.5px solid var(--gold)', background: 'var(--card)', color: 'var(--gold)',
+          fontFamily: 'Inter,sans-serif', fontWeight: '700', fontSize: (bfs - 2) + 'px',
+          boxShadow: '0 4px 14px rgba(255,215,0,.25)', cursor: 'pointer', whiteSpace: 'nowrap'
+        });
+      }
+
+      const cs = mob ? 32 : 36;
+      css(q('#bclose'), { top: '14px', right: '14px', width: cs + 'px', height: cs + 'px', fontSize: '13px' });
+
+      css(q('#mburst'), {
+        width: mw + 'px', height: mw + 'px',
+        top: '50%', left: '50%', transform: 'translate(-50%,-50%)'
+      });
+
+      // Shower coins
+      [
+        { i: 'sc0', l: '8%', t: '1%', s: 13 }, { i: 'sc1', l: '21%', t: '5%', s: 11 },
+        { i: 'sc2', l: '36%', t: '1%', s: 10 }, { i: 'sc3', l: '52%', t: '4%', s: 12 },
+        { i: 'sc4', l: '64%', t: '0%', s: 13 }, { i: 'sc5', l: '76%', t: '4%', s: 10 },
+        { i: 'sc6', l: '86%', t: '1%', s: 11 }, { i: 'sc7', l: '13%', t: '9%', s: 10 },
+      ].forEach(({ i, l, t, s }) => css(q('#' + i), {
+        left: l, top: t, width: s + 'px', height: s + 'px',
+        background: 'radial-gradient(circle at 30% 30%,#ffe566,#b87800)',
+        boxShadow: '0 1px 4px rgba(0,0,0,.4)',
+        animation: 'flt 2.5s ease-in-out infinite'
+      }));
+    }
+
+    /* ════════════════════════════════════
+       EVENTS
+    ════════════════════════════════════ */
+    q('#spin-btn').onclick = doSpin;
+    q('#hub-btn-wrap').onclick = doSpin;
+    q('#bclose').onclick = closePrize;
+    q('#prize').onclick = e => { if (e.target === q('#prize')) closePrize(); };
+    q('#bclaim').onclick = () => { closePrize(); setTimeout(() => alert('🏆 Prize claimed! (Connect backend to process.)'), 400); };
+    q('#bagain').onclick = () => { closePrize(); setTimeout(() => { if (spinsLeft > 0) { q('#spin-btn').disabled = false; doSpin(); } else alert('No spins left!'); }, 450); };
+    document.onkeydown = e => {
+      if (e.key === 'Escape') closePrize();
+      if ((e.key === ' ' || e.key === 'Enter') && !q('#prize').classList.contains('open')) doSpin();
+    };
+
+    /* ════════════════════════════════════
+       JACKPOT COUNTER ANIMATION
+    ════════════════════════════════════ */
+    const jv = { maj: 1914.04, grd: 19173.00, min: 275.33 };
+    setInterval(() => {
+      jv.maj += (Math.random() - .3) * .5;
+      jv.grd += (Math.random() - .2) * 2.0;
+      jv.min = Math.max(0, jv.min + (Math.random() - .4) * .3);
+      q('#jmaj .jpill span').textContent = jv.maj.toFixed(2);
+      q('#jgrd .jpill span').textContent = jv.grd.toFixed(2);
+      q('#jmin .jpill span').textContent = jv.min.toFixed(2);
+    }, 2000);
+
+    /* ════════════════════════════════════
+       HELPERS
+    ════════════════════════════════════ */
+    function q(sel) { return document.querySelector(sel); }
+    function qall(sel) { return document.querySelectorAll(sel); }
+    function css(el, props) {
+      if (!el) return;
+      for (const [k, v] of Object.entries(props)) {
+        // convert camelCase key to kebab-case for style.setProperty, or just use el.style[k]
+        el.style[k] = v;
+      }
+    }
+
+    /* ════════════════════════════════════
+       INIT
+    ════════════════════════════════════ */
+    doLayout();
+    window.addEventListener('resize', doLayout);
+  </script>
+</body>
+
+</html>
